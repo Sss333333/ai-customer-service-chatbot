@@ -2,7 +2,7 @@
 
 Node.js (ESM) backend powering **streaming multi-step LLM orchestration**, **in-process ONNX 3D digital human expression inference**, **Supabase `pgvector` RAG retrieval**, **in-process ERP MCP tools**, and **real-time voice WebSocket pipelines**.
 
----
+Node.js (ESM) backend for the AI customer service chatbot. It provides the chat API, WebSocket voice services, pgvector RAG retrieval, ERP tools, and an AWS SAM deployment stack. Product features are listed in the [root README](../README.md).
 
 ## Architecture Modules
 
@@ -60,7 +60,7 @@ npm run dev
 npm test
 ```
 
----
+Start from `Backend/.env.example`. The main groups are:
 
 ## AWS SAM Deployment (Serverless HTTP Mode)
 
