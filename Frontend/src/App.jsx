@@ -155,7 +155,7 @@ function NovaAvatar({ src }) {
     <div className="mt-0.5 size-9 flex-none rounded-full border border-[#D8D4CB] bg-white p-[1.5px] shadow-[0_1px_3px_rgba(0,0,0,0.06)] select-none">
       <div className="h-full w-full overflow-hidden rounded-full bg-[#EAE7E0]">
         <img
-          src={src || '/nova-3d-thumb.png?v=2'}
+          src={src || '/nova-3d-thumb.png?v=3'}
           alt="Nova"
           className="h-full w-full object-cover object-center scale-[1.08]"
         />

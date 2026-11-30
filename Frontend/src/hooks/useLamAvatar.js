@@ -48,7 +48,7 @@ export function useLamAvatar({
   const [needsAudioUnlock, setNeedsAudioUnlock] = useState(false);
   const [error, setError] = useState(null);
   const [zoom, setZoomState] = useState(initialZoom);
-  const [thumbnailUrl, setThumbnailUrl] = useState('/nova-3d-thumb.png?v=2');
+  const [thumbnailUrl] = useState('/nova-3d-thumb.png?v=3');
 
   const containerRef = useRef(null);
   const rendererRef = useRef(null);
@@ -92,7 +92,7 @@ export function useLamAvatar({
       try {
         src.onended = null;
         src.stop();
-      } catch {}
+      } catch { }
     }
     activeSourcesRef.current.clear();
     timelineRef.current = [];
@@ -111,14 +111,14 @@ export function useLamAvatar({
         wsRef.current.onerror = null;
         wsRef.current.onmessage = null;
         wsRef.current.close();
-      } catch {}
+      } catch { }
       wsRef.current = null;
     }
 
     if (rendererRef.current) {
       try {
         rendererRef.current.dispose?.();
-      } catch {}
+      } catch { }
       rendererRef.current = null;
       // Clear singleton reference so reconnect can recreate cleanly
       if (RendererCtor?.instance) {
@@ -161,47 +161,6 @@ export function useLamAvatar({
     r?.viewer?.forceRenderNextFrame?.();
   }, []);
 
-  const captureLiveThumbnail = useCallback((rendererInstance) => {
-    const r = rendererInstance || rendererRef.current;
-    const scene = r?.viewer?.threeScene;
-    const glCanvas = r?.viewer?.renderer?.domElement;
-    if (!scene || !glCanvas) return;
-
-    const prevAfterRender = scene.onAfterRender;
-    let captured = false;
-
-    scene.onAfterRender = function (...args) {
-      if (typeof prevAfterRender === 'function') {
-        prevAfterRender.apply(this, args);
-      }
-      if (captured) return;
-      captured = true;
-      scene.onAfterRender = prevAfterRender;
-
-      try {
-        const cw = glCanvas.width;
-        const ch = glCanvas.height;
-        if (cw > 32 && ch > 32) {
-          const side = Math.round(Math.min(cw, ch) * 0.52);
-          const sx = Math.max(0, Math.round((cw - side) / 2));
-          const sy = Math.max(0, Math.round(ch * 0.14));
-          const thumbCanvas = document.createElement('canvas');
-          thumbCanvas.width = 144;
-          thumbCanvas.height = 144;
-          const ctx2d = thumbCanvas.getContext('2d');
-          if (ctx2d) {
-            ctx2d.fillStyle = '#EAE7E0';
-            ctx2d.fillRect(0, 0, 144, 144);
-            ctx2d.drawImage(glCanvas, sx, sy, side, side, 0, 0, 144, 144);
-            setThumbnailUrl(thumbCanvas.toDataURL('image/png'));
-          }
-        }
-      } catch {
-        // Keep static /nova-3d-thumb.png fallback if canvas read is restricted
-      }
-    };
-  }, []);
-
   const setZoom = useCallback(
     (nextZoomOrUpdater) => {
       setZoomState((prev) => {
@@ -227,7 +186,7 @@ export function useLamAvatar({
       ctx
         .resume()
         .then(() => setNeedsAudioUnlock(false))
-        .catch(() => {});
+        .catch(() => { });
     } else {
       setNeedsAudioUnlock(false);
     }
@@ -390,14 +349,8 @@ export function useLamAvatar({
             setLoadPercent(70 + Math.round(p * 30));
             if (p >= 1) {
               requestAnimationFrame(() => {
-                if (rendererRef.current) {
-                  applyCameraFraming(rendererRef.current, zoomRef.current);
-                  setTimeout(() => {
-                    if (rendererRef.current) {
-                      captureLiveThumbnail(rendererRef.current);
-                    }
-                  }, 280);
-                }
+                if (mySeq !== connectSeqRef.current || !rendererRef.current) return;
+                applyCameraFraming(rendererRef.current, zoomRef.current);
               });
             }
           }
@@ -412,7 +365,7 @@ export function useLamAvatar({
           if (RendererCtor?.instance) {
             RendererCtor.instance = undefined;
           }
-        } catch {}
+        } catch { }
         return;
       }
 
@@ -479,78 +432,78 @@ export function useLamAvatar({
       setStatus('error');
       setError(err?.message || 'Failed to initialize 3D avatar');
     }
-  }, [applyCameraFraming, captureLiveThumbnail, cleanup, getChatState, getExpressionData, scheduleChunk, sessionId, stopPlayback]);
+}, [applyCameraFraming, cleanup, getChatState, getExpressionData, scheduleChunk, sessionId, stopPlayback]);
 
-  const disconnect = useCallback(() => {
-    cleanup();
-    setStatus('idle');
-    setError(null);
-  }, [cleanup]);
+const disconnect = useCallback(() => {
+  cleanup();
+  setStatus('idle');
+  setError(null);
+}, [cleanup]);
 
-  const toggleMute = useCallback(() => {
-    setIsMuted((prev) => {
-      const next = !prev;
-      if (gainNodeRef.current) {
-        gainNodeRef.current.gain.value = next ? 0 : 1;
-      }
-      if (!next) {
-        unlockAudio();
-      }
-      return next;
-    });
-  }, [unlockAudio]);
-
-  const interrupt = useCallback(() => {
-    stopPlayback();
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      try {
-        wsRef.current.send(JSON.stringify({ type: 'interrupt' }));
-      } catch {}
+const toggleMute = useCallback(() => {
+  setIsMuted((prev) => {
+    const next = !prev;
+    if (gainNodeRef.current) {
+      gainNodeRef.current.gain.value = next ? 0 : 1;
     }
-    interruptAvatar(sessionId);
-  }, [sessionId, stopPlayback]);
+    if (!next) {
+      unlockAudio();
+    }
+    return next;
+  });
+}, [unlockAudio]);
 
-  useEffect(() => {
-    if (!autoConnect || !sessionId) return;
-    connect();
-    return () => {
-      cleanup();
-      if (audioCtxRef.current) {
-        audioCtxRef.current.close().catch(() => {});
-        audioCtxRef.current = null;
-      }
-    };
-  }, [autoConnect, sessionId, connect, cleanup]);
+const interrupt = useCallback(() => {
+  stopPlayback();
+  if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+    try {
+      wsRef.current.send(JSON.stringify({ type: 'interrupt' }));
+    } catch { }
+  }
+  interruptAvatar(sessionId);
+}, [sessionId, stopPlayback]);
 
-  // Keep Three.js camera aspect ratio & zoom synced when container resizes
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(() => {
-      if (rendererRef.current) {
-        applyCameraFraming(rendererRef.current, zoomRef.current);
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [applyCameraFraming]);
-
-  return {
-    status,
-    loadPercent,
-    isConnected: status === 'connected',
-    isSpeaking,
-    isMuted,
-    needsAudioUnlock,
-    error,
-    zoom,
-    setZoom,
-    thumbnailUrl,
-    containerRef,
-    connect,
-    disconnect,
-    toggleMute,
-    unlockAudio,
-    interrupt,
+useEffect(() => {
+  if (!autoConnect || !sessionId) return;
+  connect();
+  return () => {
+    cleanup();
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => { });
+      audioCtxRef.current = null;
+    }
   };
+}, [autoConnect, sessionId, connect, cleanup]);
+
+// Keep Three.js camera aspect ratio & zoom synced when container resizes
+useEffect(() => {
+  const el = containerRef.current;
+  if (!el || typeof ResizeObserver === 'undefined') return undefined;
+  const ro = new ResizeObserver(() => {
+    if (rendererRef.current) {
+      applyCameraFraming(rendererRef.current, zoomRef.current);
+    }
+  });
+  ro.observe(el);
+  return () => ro.disconnect();
+}, [applyCameraFraming]);
+
+return {
+  status,
+  loadPercent,
+  isConnected: status === 'connected',
+  isSpeaking,
+  isMuted,
+  needsAudioUnlock,
+  error,
+  zoom,
+  setZoom,
+  thumbnailUrl,
+  containerRef,
+  connect,
+  disconnect,
+  toggleMute,
+  unlockAudio,
+  interrupt,
+};
 }
