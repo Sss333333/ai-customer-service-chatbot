@@ -104,7 +104,7 @@ export async function streamChatWithOpenRouter(
   });
 
   // Prevent unhandled rejection if the underlying stream aborts on timeout
-  Promise.resolve(result.response).catch(() => { });
+  Promise.resolve(result.response).catch(() => {});
 
   let uiStream = toUIMessageStream({
     stream: result.stream,

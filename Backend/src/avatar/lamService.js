@@ -23,7 +23,7 @@ const BACKEND_ROOT = path.resolve(__dirname, "../..");
 const LAM_ASSETS_DIR = path.join(BACKEND_ROOT, "assets", "lam");
 
 function getAssetName() {
-  return (process.env.LAM_ASSET_NAME || "status.zip").trim() || "status.zip";
+  return (process.env.LAM_ASSET_NAME || "kefu3_pro.zip").trim() || "kefu3_pro.zip";
 }
 
 function getModelPath() {
