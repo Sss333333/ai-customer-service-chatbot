@@ -26,12 +26,10 @@ Frontend/
 │   │   ├── useAudioPlayer.js      # 维护 /ws/tts 热备连接，3D 模式暂停时通过 MediaSource 降级播放
 │   │   ├── useLiveCall.js         # 基于 /ws/live-ai 的 Gemini Live 全双工实时语音通话（支持打断）
 │   │   ├── useRealtimeAsr.js      # 16kHz PCM 麦克风采集与 /ws/asr 流式语音转写
-│   │   ├── useAudioRecorder.js    # 音频录制辅助 Hook
 │   │   └── useHumanCall.js        # 客户端与 /agent 坐席端的 1 对 1 /ws/human 实时同传与文字通道
 │   └── utils/
 │       ├── api.js                 # 预签名 S3 直传、音频转写与 /api/avatar/interrupt 调用封装
 │       ├── image.js               # 前端图片压缩（用于多模态视觉理解）
-│       ├── audioWav.js            # WAV 音频编解码工具
 │       └── humanPcmAudio.js       # 人工通话 PCM 音频采集与播放工具
 └── vite.config.js                 # Vite 开发服务器与 API/WebSocket 反向代理配置
 ```

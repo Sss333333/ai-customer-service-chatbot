@@ -26,12 +26,10 @@ Frontend/
 │   │   ├── useAudioPlayer.js      # Hot-standby /ws/tts + MediaSource (MSE) audio fallback
 │   │   ├── useLiveCall.js         # Full-duplex Gemini Live voice call over /ws/live-ai with barge-in
 │   │   ├── useRealtimeAsr.js      # 16kHz PCM microphone capture & DashScope /ws/asr dictation
-│   │   ├── useAudioRecorder.js    # Audio recording helper hook
 │   │   └── useHumanCall.js        # 1-on-1 customer-to-specialist /ws/human translation & text channel
 │   └── utils/
 │       ├── api.js                 # Pre-signed S3 upload helper, audio transcription & /api/avatar/interrupt
 │       ├── image.js               # Client-side image compression for multimodal vision
-│       ├── audioWav.js            # WAV encoding/decoding helper
 │       └── humanPcmAudio.js       # PCM audio capture & playback helper for human calls
 └── vite.config.js                 # Vite dev server & HTTP/WebSocket proxy configuration
 ```
