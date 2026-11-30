@@ -1,5 +1,9 @@
 import http from "http";
 import "dotenv/config";
+
+process.on("unhandledRejection", (reason) => {
+  console.error("[Backend] Unhandled Promise Rejection:", reason?.message || reason);
+});
 import { handleRequest } from "./api/router.js";
 import { listNetSuiteMcpTools } from "./erp/netsuite.js";
 import { attachAsrWebSocketServer } from "./audio/asrWsServer.js";

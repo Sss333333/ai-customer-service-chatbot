@@ -77,9 +77,10 @@ export async function streamChatWithOpenRouter(
       "HTTP-Referer": process.env.PUBLIC_FRONTEND_URL || "https://example.com",
       "X-OpenRouter-Title": "Nova AI Customer Service"
     },
-    extraBody: {
-      include_reasoning: true
-    }
+    extraBody:
+      process.env.OPENROUTER_ENABLE_REASONING === "true"
+        ? { include_reasoning: true }
+        : { reasoning: { enabled: false } }
   });
 
   const modelMessages = await toAiSdkModelMessages(messages);
@@ -96,12 +97,25 @@ export async function streamChatWithOpenRouter(
     tools: createAiSdkTools({
       caseRef,
       conversationMessages: messages
-    })
+    }),
+    onError({ error }) {
+      console.warn("[OpenRouter] streamText error:", error?.message || error);
+    }
   });
+
+  // Prevent unhandled rejection if the underlying stream aborts on timeout
+  Promise.resolve(result.response).catch(() => { });
 
   let uiStream = toUIMessageStream({
     stream: result.stream,
-    tools: result.tools
+    tools: result.tools,
+    onError(err) {
+      const msg = String(err?.message || err || "");
+      if (err?.name === "TimeoutError" || msg.toLowerCase().includes("timeout") || msg.toLowerCase().includes("aborted")) {
+        return "AI 服务响应超时（免费节点负载高峰排队），请点击重试或再次发送。";
+      }
+      return msg || "AI 服务请求异常，请重试。";
+    }
   });
 
   // 语音旁路：开启数字人或自动朗读时，后端直接切句合成并推送到 AvatarService 或 /ws/tts
