@@ -8,7 +8,7 @@ import {
 } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { SYSTEM_PROMPT } from "./prompt.js";
-import { createAiSdkTools } from "../tools/index.js";
+import { createAiSdkTools } from "../erp/tools/index.js";
 import { createTtsSideChannel, hasTtsClient } from "../audio/ttsWsServer.js";
 
 const OPENROUTER_BASE_URL = process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1";
@@ -56,7 +56,11 @@ async function toAiSdkModelMessages(messages) {
  * @param {string} caseRef - 工单会话引用号
  * @returns {Promise<Response>} - AI SDK UIMessageStream Response
  */
-export async function streamChatWithOpenRouter(messages, caseRef, { autoSpeak = false } = {}) {
+export async function streamChatWithOpenRouter(
+  messages,
+  caseRef,
+  { autoSpeak = false, avatarEnabled = false } = {}
+) {
   const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) {
     throw new Error("OPENROUTER_API_KEY is not configured in environment variables.");
@@ -73,9 +77,10 @@ export async function streamChatWithOpenRouter(messages, caseRef, { autoSpeak = 
       "HTTP-Referer": process.env.PUBLIC_FRONTEND_URL || "https://example.com",
       "X-OpenRouter-Title": "Nova AI Customer Service"
     },
-    extraBody: {
-      include_reasoning: true
-    }
+    extraBody:
+      process.env.OPENROUTER_ENABLE_REASONING === "true"
+        ? { include_reasoning: true }
+        : { reasoning: { enabled: false } }
   });
 
   const modelMessages = await toAiSdkModelMessages(messages);
@@ -92,17 +97,32 @@ export async function streamChatWithOpenRouter(messages, caseRef, { autoSpeak = 
     tools: createAiSdkTools({
       caseRef,
       conversationMessages: messages
-    })
+    }),
+    onError({ error }) {
+      console.warn("[OpenRouter] streamText error:", error?.message || error);
+    }
   });
+
+  // Prevent unhandled rejection if the underlying stream aborts on timeout
+  Promise.resolve(result.response).catch(() => {});
 
   let uiStream = toUIMessageStream({
     stream: result.stream,
-    tools: result.tools
+    tools: result.tools,
+    onError(err) {
+      const msg = String(err?.message || err || "");
+      if (err?.name === "TimeoutError" || msg.toLowerCase().includes("timeout") || msg.toLowerCase().includes("aborted")) {
+        return "AI 服务响应超时（免费节点负载高峰排队），请点击重试或再次发送。";
+      }
+      return msg || "AI 服务请求异常，请重试。";
+    }
   });
 
-  // WebSocket 旁路：开启自动朗读且前端已连上 /ws/tts 时，后端直接切句并推送音频帧
-  if (autoSpeak && caseRef && hasTtsClient(caseRef)) {
-    const sideChannel = createTtsSideChannel(caseRef);
+  // 语音旁路：开启数字人或自动朗读时，后端直接切句合成并推送到 AvatarService 或 /ws/tts
+  const useAvatar = Boolean(avatarEnabled);
+  const shouldSpeak = Boolean(caseRef) && (useAvatar || (autoSpeak && hasTtsClient(caseRef)));
+  if (shouldSpeak) {
+    const sideChannel = createTtsSideChannel(caseRef, { useAvatar });
     if (sideChannel) {
       uiStream = uiStream.pipeThrough(
         new TransformStream({

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE } from "../utils/api";
-import { PcmPlayer, startPcmRecorder } from "../utils/humanPcmAudio";
+import { PcmPlayer, startPcmRecorder, startRingtone } from "../utils/humanPcmAudio";
 
 function buildHumanWsUrl(params) {
   const qs = new URLSearchParams(params).toString();
@@ -68,13 +68,13 @@ export function useHumanCall({
     if (recorderRef.current) {
       try {
         recorderRef.current.stop();
-      } catch {}
+      } catch { }
       recorderRef.current = null;
     }
     if (playerRef.current) {
       try {
         playerRef.current.reset();
-      } catch {}
+      } catch { }
       playerRef.current = null;
     }
     setMicLevel(0);
@@ -86,7 +86,7 @@ export function useHumanCall({
     }
     try {
       await playerRef.current.unlock(24000);
-    } catch {}
+    } catch { }
 
     if (recorderRef.current) return;
     try {
@@ -106,8 +106,8 @@ export function useHumanCall({
     } catch (err) {
       const msg =
         err?.name === "NotAllowedError"
-          ? "麦克风权限被拒绝，您仍可使用文字输入沟通。"
-          : `麦克风启动失败：${err?.message || err}`;
+          ? "Microphone access was denied. You can continue chatting via text."
+          : `Microphone error: ${err?.message || err}`;
       setCallError(msg);
     }
   }, []);
@@ -185,8 +185,8 @@ export function useHumanCall({
         case "busy":
           stopAudio();
           setStatus("idle");
-          setCallError(msg.message || "当前人工客服正在通话中，请稍后再试。");
-          onBusyRef.current?.(msg.message || "当前人工客服正在通话中，请稍后再试。");
+          setCallError(msg.message || "All specialists are currently on another call. Please try again shortly.");
+          onBusyRef.current?.(msg.message || "All specialists are currently on another call. Please try again shortly.");
           break;
 
         case "rejected":
@@ -194,7 +194,7 @@ export function useHumanCall({
           setStatus("idle");
           setMessages([]);
           setLiveStatusText("");
-          onRejectedRef.current?.("当前人工客服正忙，请稍后再试或继续向 AI 助手提问。");
+          onRejectedRef.current?.("Specialists are currently busy. Please try again shortly or continue chatting with Nova.");
           break;
 
         case "connected":
@@ -207,7 +207,7 @@ export function useHumanCall({
               id: `sys-${Date.now()}`,
               kind: "system",
               sender: "system",
-              text: `已接通跨语言人工通话（${msg.agentName || "客服"} · 中文 ⇄ English）`,
+              text: `Connected with Specialist ${msg.agentName || "Agent"} · Live Voice Translation Active`,
               time: msg.time || nowTime(),
             },
           ]);
@@ -237,7 +237,7 @@ export function useHumanCall({
           break;
 
         case "error":
-          setCallError(msg.message || "实时翻译异常");
+          setCallError(msg.message || "Live translation encountered an error.");
           break;
 
         case "ended":
@@ -288,7 +288,7 @@ export function useHumanCall({
         }
       };
       ws.onerror = () => {
-        setCallError("无法连接到后端 /ws/human，请确认 NewBackend 已启动。");
+        setCallError("Unable to connect to specialist service (/ws/human). Ensure the backend is running.");
       };
     };
 
@@ -299,7 +299,7 @@ export function useHumanCall({
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       stopAudio();
       if (wsRef.current) {
-        try { wsRef.current.close(); } catch {}
+        try { wsRef.current.close(); } catch { }
         wsRef.current = null;
       }
     };
@@ -324,10 +324,10 @@ export function useHumanCall({
       if (!playerRef.current) {
         playerRef.current = new PcmPlayer();
       }
-      void playerRef.current.unlock(24000).catch(() => {});
+      void playerRef.current.unlock(24000).catch(() => { });
 
       if (wsRef.current) {
-        try { wsRef.current.close(); } catch {}
+        try { wsRef.current.close(); } catch { }
         wsRef.current = null;
       }
 
@@ -360,7 +360,7 @@ export function useHumanCall({
         setStatus("idle");
       };
       ws.onerror = () => {
-        setCallError("无法连接到人工通话服务，请确认后端已启动。");
+        setCallError("Unable to reach live specialist support. Please check your connection.");
       };
     },
     [caseRef, handleServerMessage, role, stopAudio]
@@ -371,7 +371,7 @@ export function useHumanCall({
       if (!playerRef.current) {
         playerRef.current = new PcmPlayer();
       }
-      void playerRef.current.unlock(24000).catch(() => {});
+      void playerRef.current.unlock(24000).catch(() => { });
       const ws = wsRef.current;
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(
@@ -408,7 +408,7 @@ export function useHumanCall({
     }
     stopAudio();
     if (role === "customer" && ws) {
-      try { ws.close(); } catch {}
+      try { ws.close(); } catch { }
       wsRef.current = null;
     }
     setStatus("idle");
@@ -420,11 +420,18 @@ export function useHumanCall({
     setIsMuted((prev) => !prev);
   }, []);
 
+  // 呼叫振铃期间自动播放铃声（客户侧：回铃音；客服侧：来电提示音），接通/挂断立即停止
+  useEffect(() => {
+    if (status !== "ringing") return;
+    const ring = startRingtone(role === "agent" ? "incoming" : "outgoing");
+    return () => ring.stop();
+  }, [status, role]);
+
   useEffect(() => {
     return () => {
       stopAudio();
       if (wsRef.current) {
-        try { wsRef.current.close(); } catch {}
+        try { wsRef.current.close(); } catch { }
         wsRef.current = null;
       }
     };

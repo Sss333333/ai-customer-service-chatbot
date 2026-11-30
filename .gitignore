@@ -20,6 +20,11 @@ npm-debug.log*
 # Local proxy runtime & credentials
 proxy/
 
+# LAM large ONNX model weights & Python cache
+Backend/assets/lam/*.onnx
+**/__pycache__/
+*.pyc
+
 # OS & Editor files
 .DS_Store
 Thumbs.db
