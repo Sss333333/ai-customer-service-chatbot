@@ -128,6 +128,39 @@ AIChatBot-LAM-ONNX/
 
 ---
 
+## 核心依赖与作用
+
+### 前端依赖 (`Frontend/package.json`)
+
+| 模块 | 类别 | 使用作用 |
+| :--- | :--- | :--- |
+| `react` / `react-dom` | 运行时 | React 19 UI 框架，构建客户端客服页（`/`）与人工坐席三栏工作台（`/agent`） |
+| `@ai-sdk/react` / `ai` | 运行时 | Vercel AI SDK（`useChat`、`DefaultChatTransport`），处理 `/chat` SSE 流式文本、推理状态与多步工具调用渲染 |
+| `gaussian-splat-renderer-for-lam` | 运行时 | 浏览器端 WebGL 3D 高斯泼溅渲染引擎，加载 LAM `.zip` 角色包并驱动 30fps ARKit 面部表情与口型同步 |
+| `streamdown` | 运行时 | 流式 Markdown 渲染器，平滑渲染大模型实时吐出的富文本、列表与链接 |
+| `lucide-react` | 运行时 | 线性图标库，用于对话操作、语音状态、工单卡片与坐席工作台图标 |
+| `clsx` / `tailwind-merge` / `class-variance-authority` / `tailwindcss-animate` | 运行时 | Tailwind 样式类名合并、组件变体管理与微交互动效 |
+| `vite` / `@vitejs/plugin-react` | 开发构建 | 前端开发服务器（含 API/WS 代理）与生产打包构建 |
+| `tailwindcss` / `postcss` / `autoprefixer` | 开发构建 | 原子化 CSS 样式框架与浏览器前缀编译 |
+
+### 后端依赖 (`Backend/package.json`)
+
+| 模块 | 类别 | 使用作用 |
+| :--- | :--- | :--- |
+| `ai` / `@openrouter/ai-sdk-provider` | 运行时 | Vercel AI SDK（`streamText`、`toUIMessageStream`）与 OpenRouter 适配器，编排流式对话、思考流与多步工具调用 |
+| `onnxruntime-node` | 运行时 | Node.js 进程内 ONNX 推理引擎，零 Python 本地运行 `lam_audio2exp.onnx` 生成 52 维 ARKit 表情帧 |
+| `ws` | 运行时 | 统一管理 `/ws/lam-client`、`/ws/live-ai`、`/ws/asr`、`/ws/tts`、`/ws/human` 服务端及上游 DashScope / Gemini Live 客户端连接 |
+| `drizzle-orm` / `postgres` | 运行时 | 连接 Supabase PostgreSQL + `pgvector`，定义知识库表结构并执行余弦相似度向量召回 |
+| `zod` | 运行时 | 定义并校验 RAG 与 ERP 工具（订单、库存、保修工单）的入参 Schema |
+| `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | 运行时 | 生成预签名 S3 PUT URL，供前端直传照片、视频与 PDF 发票凭证 |
+| `busboy` | 运行时 | 解析 `/audio/transcribe` 接口的 `multipart/form-data` 音频文件上传 |
+| `undici` / `https-proxy-agent` | 运行时 | 在配置代理环境变量时，分别为 `fetch`（OpenRouter）和 `ws`（Gemini Live / DashScope）提供 HTTP 代理通道 |
+| `nanoid` | 运行时 | 生成知识库资源与向量分片短 ID |
+| `dotenv` | 运行时 | 启动时加载 `Backend/.env` 环境变量 |
+| `drizzle-kit` | 开发构建 | Drizzle ORM 数据库 Schema 迁移与结构同步工具 |
+
+---
+
 ## 快速启动
 
 ### 环境要求

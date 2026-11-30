@@ -23,6 +23,23 @@ Node.js (ESM) backend powering **streaming multi-step LLM orchestration**, **in-
 
 ---
 
+## Key Dependencies
+
+| Package | Scope | Role |
+| :--- | :--- | :--- |
+| `ai` / `@openrouter/ai-sdk-provider` | Runtime | Vercel AI SDK streaming chat (`streamText`, `toUIMessageStream`) & OpenRouter model provider |
+| `onnxruntime-node` | Runtime | In-process ONNX Runtime for local `lam_audio2exp.onnx` 30fps ARKit blendshape inference |
+| `ws` | Runtime | WebSocket hub (`/ws/lam-client`, `/ws/live-ai`, `/ws/asr`, `/ws/tts`, `/ws/human`) and upstream voice WS clients |
+| `drizzle-orm` / `postgres` | Runtime | Supabase PostgreSQL + `pgvector` schema and semantic vector recall |
+| `zod` | Runtime | Input schema validation for ERP & RAG tools |
+| `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | Runtime | Pre-signed S3 PUT URL generation for claim evidence uploads |
+| `busboy` | Runtime | `multipart/form-data` parser for `/audio/transcribe` audio uploads |
+| `undici` / `https-proxy-agent` | Runtime | Optional proxy support for HTTP `fetch` and WebSocket upstream connections |
+| `nanoid` / `dotenv` | Runtime | Short ID generation for RAG records and `.env` configuration loading |
+| `drizzle-kit` | Dev | Drizzle ORM schema push & migration tooling |
+
+---
+
 ## Local Development
 
 ```bash

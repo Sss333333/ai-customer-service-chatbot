@@ -128,6 +128,39 @@ AIChatBot-LAM-ONNX/
 
 ---
 
+## Dependencies & Roles
+
+### Frontend (`Frontend/package.json`)
+
+| Package | Scope | Role |
+| :--- | :--- | :--- |
+| `react` / `react-dom` | Runtime | React 19 UI framework powering the Customer Portal (`/`) and 3-column Specialist Workspace (`/agent`) |
+| `@ai-sdk/react` / `ai` | Runtime | Vercel AI SDK (`useChat`, `DefaultChatTransport`) for `/chat` SSE text streaming, reasoning, and multi-step tool UI state |
+| `gaussian-splat-renderer-for-lam` | Runtime | In-browser WebGL 3D Gaussian Splatting renderer for LAM `.zip` avatars with 30fps ARKit blendshape lip-sync |
+| `streamdown` | Runtime | Streaming Markdown renderer for smoothly displaying incremental LLM text, lists, and links |
+| `lucide-react` | Runtime | Icon set used across chat actions, voice controls, structured ERP cards, and the specialist console |
+| `clsx` / `tailwind-merge` / `class-variance-authority` / `tailwindcss-animate` | Runtime | Conditional class merging, component variant styling, and UI transition animations |
+| `vite` / `@vitejs/plugin-react` | Dev/Build | Local dev server (with API/WS proxying) and production SPA bundler |
+| `tailwindcss` / `postcss` / `autoprefixer` | Dev/Build | Utility-first CSS framework and vendor-prefix build pipeline |
+
+### Backend (`Backend/package.json`)
+
+| Package | Scope | Role |
+| :--- | :--- | :--- |
+| `ai` / `@openrouter/ai-sdk-provider` | Runtime | Vercel AI SDK (`streamText`, `toUIMessageStream`) + OpenRouter provider for streaming chat and multi-step tool orchestration |
+| `onnxruntime-node` | Runtime | In-process ONNX Runtime executing `lam_audio2exp.onnx` locally in Node.js (zero Python) to output 52-channel ARKit blendshapes |
+| `ws` | Runtime | WebSocket server for `/ws/lam-client`, `/ws/live-ai`, `/ws/asr`, `/ws/tts`, `/ws/human`, and upstream DashScope / Gemini Live clients |
+| `drizzle-orm` / `postgres` | Runtime | PostgreSQL driver and ORM for Supabase `pgvector` RAG tables (`resources`, `embeddings`) and cosine-similarity recall |
+| `zod` | Runtime | Runtime schema definitions and argument validation for RAG & ERP tools |
+| `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | Runtime | Generates pre-signed S3 PUT URLs for direct client uploads of photos, fault videos, and PDF invoices |
+| `busboy` | Runtime | Parses `multipart/form-data` audio uploads on `POST /audio/transcribe` |
+| `undici` / `https-proxy-agent` | Runtime | Optional HTTP proxy dispatchers for `fetch` (OpenRouter) and `ws` (Gemini Live / DashScope) when proxy env vars are configured |
+| `nanoid` | Runtime | Generates compact unique IDs for RAG resources and embedding chunks |
+| `dotenv` | Runtime | Loads environment variables from `Backend/.env` |
+| `drizzle-kit` | Dev/Build | Schema migration and database sync CLI for Drizzle ORM |
+
+---
+
 ## Quick Start
 
 ### Prerequisites
