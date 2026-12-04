@@ -1,6 +1,10 @@
 import { WebSocket } from "ws";
-import { HttpsProxyAgent } from "https-proxy-agent";
 import { SYSTEM_PROMPT } from "../ai/prompt.js";
+import {
+  buildRealtimeAudioFrame,
+  getGeminiProxyAgent,
+  getGeminiWsUrl,
+} from "./geminiLiveTransport.js";
 import { executeTool } from "../erp/tools/index.js";
 import * as getProductInfo from "../erp/tools/getProductInfo.js";
 import * as startWarranty from "../erp/tools/startWarranty.js";
@@ -9,10 +13,6 @@ import * as getInformation from "../erp/tools/getInformation.js";
 
 export const DEFAULT_GEMINI_LIVE_CHAT_MODEL =
   process.env.GEMINI_LIVE_CHAT_MODEL || "gemini-3.1-flash-live-preview";
-
-const LIVE_WEBSOCKET_BASE_URL =
-  process.env.GEMINI_LIVE_WEBSOCKET_BASE_URL ||
-  "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
 
 const LIVE_CONNECT_TIMEOUT_MS =
   Number(process.env.GEMINI_LIVE_CONNECT_TIMEOUT_MS) || 12000;
@@ -27,26 +27,6 @@ LIVE VOICE CALL MODE RULES:
 - When calling a tool (knowledge base, NetSuite product/order/case lookup), summarize the result clearly in spoken language.
 - If creating a NetSuite support case requires the customer's email address or photos, politely ask them to type their email or upload photos in the chat box so there are no spelling mistakes.
 `;
-
-function getProxyAgent() {
-  const proxyUrl =
-    process.env.HTTPS_PROXY ||
-    process.env.HTTP_PROXY ||
-    process.env.ALL_PROXY ||
-    "";
-  if (!proxyUrl) return undefined;
-  try {
-    return new HttpsProxyAgent(proxyUrl);
-  } catch (err) {
-    console.warn("[gemini-live-chat] ProxyAgent init skipped:", err?.message || err);
-    return undefined;
-  }
-}
-
-function buildGeminiWsUrl(apiKey) {
-  const base = LIVE_WEBSOCKET_BASE_URL.replace(/\/+$/, "");
-  return `${base}?key=${encodeURIComponent(apiKey)}`;
-}
 
 function buildFunctionDeclarations() {
   const defs = [
@@ -119,8 +99,8 @@ export async function createGeminiLiveChatSession({
     throw new Error("未配置 GEMINI_API_KEY，请在 Backend/.env 中配置后再使用实时语音通话");
   }
 
-  const url = buildGeminiWsUrl(apiKey);
-  const agent = getProxyAgent();
+  const url = getGeminiWsUrl(apiKey);
+  const agent = getGeminiProxyAgent("[gemini-live-chat]");
   const ws = new WebSocket(url, agent ? { agent } : undefined);
 
   let closed = false;
@@ -308,16 +288,7 @@ export async function createGeminiLiveChatSession({
       if (closed || ws.readyState !== WebSocket.OPEN || !pcm16 || pcm16.byteLength === 0) {
         return;
       }
-      ws.send(
-        JSON.stringify({
-          realtimeInput: {
-            audio: {
-              data: Buffer.from(pcm16).toString("base64"),
-              mimeType: "audio/pcm;rate=16000",
-            },
-          },
-        })
-      );
+      ws.send(buildRealtimeAudioFrame(pcm16));
     },
 
     close() {
