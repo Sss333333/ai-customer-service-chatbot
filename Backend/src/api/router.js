@@ -1,7 +1,5 @@
 import { streamChatWithOpenRouter } from "../ai/openrouter.js";
 import { getUploadPresignedUrl } from "./s3.js";
-import { DashScopeAsrClient } from "../audio/dashscopeAsr.js";
-import { parseAudioUpload } from "../audio/multipart.js";
 import { interruptTtsSession } from "../audio/ttsWsServer.js";
 
 /**
@@ -99,23 +97,6 @@ export async function handleRequest(method, pathname, headers = {}, body = null,
         statusCode: 200,
         headers: corsHeaders,
         body: JSON.stringify(presigned)
-      };
-    }
-
-    // 3. POST /audio/transcribe or /api/audio/transcribe (DashScope 实时语音识别)
-    if (method === "POST" && normPath === "/audio/transcribe") {
-      const { fileBuffer, filename } = await parseAudioUpload(headers, body);
-      const client = new DashScopeAsrClient();
-      const text = await client.transcribeOnce(fileBuffer, filename);
-
-      return {
-        statusCode: 200,
-        headers: corsHeaders,
-        body: JSON.stringify({
-          success: true,
-          data: { text },
-          text: text
-        })
       };
     }
 

@@ -46,7 +46,6 @@ Backend/
 | `drizzle-orm` / `postgres` | 运行时 | 连接 Supabase PostgreSQL + `pgvector`，定义知识库表结构并执行余弦相似度向量召回 |
 | `zod` | 运行时 | 定义并校验 RAG 与 ERP 工具（订单、库存、保修工单）的入参 Schema |
 | `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | 运行时 | 生成预签名 S3 PUT URL，供前端直传照片、视频与 PDF 发票凭证 |
-| `busboy` | 运行时 | 解析 `/audio/transcribe` 接口的 `multipart/form-data` 音频文件上传 |
 | `undici` / `https-proxy-agent` | 运行时 | 在配置代理环境变量时，分别为 `fetch`（OpenRouter）和 `ws`（Gemini Live / DashScope）提供 HTTP 代理通道 |
 | `nanoid` | 运行时 | 生成知识库资源与向量分片短 ID |
 | `dotenv` | 运行时 | 启动时加载 `Backend/.env` 环境变量 |

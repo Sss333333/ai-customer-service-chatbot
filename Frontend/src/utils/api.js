@@ -51,28 +51,6 @@ export async function uploadFile(file, caseRef) {
 }
 
 /**
- * Transcribe recorded audio file to text
- * @param {Blob} file 
- * @param {string} [filename] 
- * @returns {Promise<{ text: string }>}
- */
-export async function transcribeAudio(file, filename = "voice_input.wav") {
-  const formData = new FormData();
-  formData.append("file", file, filename);
-  const res = await fetch(`${API_BASE}/api/audio/transcribe`, {
-    method: "POST",
-    body: formData,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || body.message || `Audio transcription failed (${res.status})`);
-  }
-  const result = await res.json();
-  const text = result?.data?.text || result?.text || "";
-  return { text };
-}
-
-/**
  * Notify backend to interrupt current TTS synthesis and LAM Avatar playback
  * @param {string} caseRef
  */

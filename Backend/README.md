@@ -46,7 +46,6 @@ Backend/
 | `drizzle-orm` / `postgres` | Runtime | PostgreSQL driver and ORM for Supabase `pgvector` RAG tables (`resources`, `embeddings`) and cosine-similarity recall |
 | `zod` | Runtime | Runtime schema definitions and argument validation for RAG & ERP tools |
 | `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | Runtime | Generates pre-signed S3 PUT URLs for direct client uploads of photos, fault videos, and PDF invoices |
-| `busboy` | Runtime | Parses `multipart/form-data` audio uploads on `POST /audio/transcribe` |
 | `undici` / `https-proxy-agent` | Runtime | Optional HTTP proxy dispatchers for `fetch` (OpenRouter) and `ws` (Gemini Live / DashScope) when proxy env vars are configured |
 | `nanoid` | Runtime | Generates compact unique IDs for RAG resources and embedding chunks |
 | `dotenv` | Runtime | Loads environment variables from `Backend/.env` |
