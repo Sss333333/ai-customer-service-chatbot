@@ -18,8 +18,8 @@ function sendJson(ws, payload) {
  * 挂载 Gemini 3 Flash Live 端到端实时语音对话旁路 WebSocket（/ws/live-ai 或 /api/ws/live-ai）
  * - 仅在前端点击「实时通话」时触发，保留基础文字 /chat、按住说话 /ws/asr、DashScope TTS /ws/tts 逻辑。
  * - 下行 24kHz PCM 音频：
- *     若当前 sessionId 已连接 LAM 3D 数字人 -> 进程内直推 lamService（0.4s 切片，免 ffmpeg，音画同步）
- *     否则 -> 直接通过本 WS 二进制帧发给浏览器 PcmPlayer 兜底播放
+ *     仅通过进程内直推 lamService（0.4s 切片，免 ffmpeg，音画同步）；
+ *     若 LAM 3D 数字人不可用，不再回退纯音频，只发送一次显式 error 并跳过本通话余下音频分片。
  */
 export function attachLiveAiWebSocketServer(server) {
   const wss = new WebSocketServer({ noServer: true });
@@ -51,6 +51,7 @@ export function attachLiveAiWebSocketServer(server) {
     let avatarTurnActive = false;
     let activeSpeechId = null;
     let avatarInitPromise = null;
+    let avatarUnavailable = false;
     let pendingHistory = null;
     let turnUserText = "";
     let turnAssistantText = "";
@@ -97,6 +98,15 @@ export function attachLiveAiWebSocketServer(server) {
       sendAvatarInterrupt(sessionId).catch(() => {});
     };
 
+    const signalAvatarUnavailable = () => {
+      if (avatarUnavailable) return;
+      avatarUnavailable = true;
+      sendJson(clientWs, {
+        type: "error",
+        message: "3D 数字人不可用，本通实时语音无法播放 AI 语音，请开启数字人后重新开始。",
+      });
+    };
+
     let audioChain = Promise.resolve();
 
     createGeminiLiveChatSession({
@@ -110,23 +120,25 @@ export function attachLiveAiWebSocketServer(server) {
         sendJson(clientWs, { type: "assistant_transcript", text });
       },
       onAudio(pcmBuf) {
-        if (closed || !pcmBuf || pcmBuf.length === 0) return;
+        if (closed || avatarUnavailable || !pcmBuf || pcmBuf.length === 0) return;
         audioChain = audioChain
           .then(async () => {
-            if (closed) return;
+            if (closed || avatarUnavailable) return;
             const useAvatar = await startAvatarTurnIfNeeded();
-            if (useAvatar) {
-              const ok = await sendAvatarAudioBuffer(sessionId, pcmBuf);
-              if (ok) return;
+            if (!useAvatar) {
+              signalAvatarUnavailable();
+              return;
+            }
+            const ok = await sendAvatarAudioBuffer(sessionId, pcmBuf);
+            if (!ok) {
               avatarTurnActive = false;
               activeSpeechId = null;
-            }
-            if (clientWs.readyState === WebSocket.OPEN) {
-              clientWs.send(pcmBuf);
+              signalAvatarUnavailable();
             }
           })
           .catch((err) => {
             console.warn(`[live-ai] audio forward error (${sessionId}):`, err?.message || err);
+            signalAvatarUnavailable();
           });
       },
       onInterrupted() {

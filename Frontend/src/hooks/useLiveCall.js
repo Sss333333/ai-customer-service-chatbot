@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { API_BASE } from "../utils/api";
-import { PcmPlayer, startPcmRecorder } from "../utils/humanPcmAudio";
+import { startPcmRecorder } from "../utils/humanPcmAudio";
 
 function getLiveAiWebSocketUrl(sessionId) {
   const qs = `sessionId=${encodeURIComponent(sessionId || "default")}`;
@@ -17,7 +17,7 @@ function getLiveAiWebSocketUrl(sessionId) {
  *
  * - 仅在点击「实时通话」时启用，不影响基础文字 /chat、按住说话 /ws/asr、DashScope TTS /ws/tts。
  * - 上行：16kHz 16-bit 单声道 PCM（开启 AEC 回声消除 + 降噪 + AGC）持续推给 Gemini Live。
- * - 下行：若已连 LAM 数字人，由后端进程内直推 24kHz PCM 音画同步；否则本 Hook 通过 PcmPlayer 播放兜底。
+ * - 下行：仅接收 JSON 字幕与控制信令；AI 24kHz PCM 音频由后端进程内直推 LAM 数字人（/ws/lam-client）音画同步播报，不再提供纯音频兜底。
  * - 状态流转：off -> connecting -> listening <-> speaking -> off
  */
 export function useLiveCall({
@@ -44,7 +44,6 @@ export function useLiveCall({
   const activeRef = useRef(false);
   const wsRef = useRef(null);
   const recorderRef = useRef(null);
-  const playerRef = useRef(null);
   const userTranscriptRef = useRef("");
   const assistantTranscriptRef = useRef("");
 
@@ -54,12 +53,6 @@ export function useLiveCall({
         recorderRef.current.stop();
       } catch {}
       recorderRef.current = null;
-    }
-    if (playerRef.current) {
-      try {
-        playerRef.current.reset();
-      } catch {}
-      playerRef.current = null;
     }
     const ws = wsRef.current;
     wsRef.current = null;
@@ -94,15 +87,8 @@ export function useLiveCall({
     setCallState("connecting");
 
     try {
-      // 1. Pre-unlock fallback 24kHz PCM player inside user gesture
-      playerRef.current = new PcmPlayer();
-      try {
-        await playerRef.current.unlock(24000);
-      } catch {}
-
-      // 2. Open /ws/live-ai WebSocket to Backend -> Gemini 3.1 Flash Live
+      // 1. Open /ws/live-ai WebSocket to Backend -> Gemini 3.1 Flash Live
       const ws = new WebSocket(getLiveAiWebSocketUrl(sessionIdRef.current));
-      ws.binaryType = "arraybuffer";
       wsRef.current = ws;
 
       await new Promise((resolve, reject) => {
@@ -121,13 +107,7 @@ export function useLiveCall({
         };
 
         ws.onmessage = (event) => {
-          if (event.data instanceof ArrayBuffer) {
-            // Pure audio fallback when LAM Avatar is offline
-            if (playerRef.current) {
-              void playerRef.current.play(new Uint8Array(event.data), 24000);
-            }
-            return;
-          }
+          if (typeof event.data !== "string") return;
 
           let msg;
           try {
@@ -156,7 +136,6 @@ export function useLiveCall({
           } else if (msg.type === "tool_status") {
             setLiveToolName(msg.status === "running" ? msg.toolName : null);
           } else if (msg.type === "interrupted") {
-            playerRef.current?.reset();
             onInterruptRef.current?.();
             setCallState("speaking");
           } else if (msg.type === "turn_complete") {

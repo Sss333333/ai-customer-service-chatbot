@@ -9,7 +9,7 @@ import {
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { SYSTEM_PROMPT } from "./prompt.js";
 import { createAiSdkTools } from "../erp/tools/index.js";
-import { createTtsSideChannel, hasTtsClient } from "../audio/ttsWsServer.js";
+import { createTtsSideChannel } from "../audio/ttsWsServer.js";
 
 const OPENROUTER_BASE_URL = process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1";
 
@@ -118,11 +118,11 @@ export async function streamChatWithOpenRouter(
     }
   });
 
-  // 语音旁路：开启数字人或自动朗读时，后端直接切句合成并推送到 AvatarService 或 /ws/tts
+  // 语音旁路：仅在开启 3D 数字人时，后端直接切句合成并直推 LAM 数字人
   const useAvatar = Boolean(avatarEnabled);
-  const shouldSpeak = Boolean(caseRef) && (useAvatar || (autoSpeak && hasTtsClient(caseRef)));
+  const shouldSpeak = Boolean(caseRef) && useAvatar;
   if (shouldSpeak) {
-    const sideChannel = createTtsSideChannel(caseRef, { useAvatar });
+    const sideChannel = createTtsSideChannel(caseRef, { useAvatar: true });
     if (sideChannel) {
       uiStream = uiStream.pipeThrough(
         new TransformStream({

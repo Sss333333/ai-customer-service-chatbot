@@ -60,6 +60,9 @@ export function AvatarPanel({
   currentToolLabel,
   isCallActive,
   callState,
+  humanMode = 'ai',
+  humanAgentName = '',
+  humanMicLevel = 0,
   collapsed = false,
   onToggleCollapse,
 }) {
@@ -74,6 +77,7 @@ export function AvatarPanel({
     return undefined;
   }, [collapsed]);
 
+  const isHumanActive = humanMode !== 'ai';
   const isAudioAnimating =
     isSpeaking || (isCallActive && callState === 'speaking');
 
@@ -83,7 +87,7 @@ export function AvatarPanel({
     if (isCallActive) return 'Listening…';
     if (currentToolLabel) return currentToolLabel;
     if (isAwaitingResponse) return 'Thinking…';
-    return isConnected ? 'Ready to assist' : 'Audio-only mode';
+    return isConnected ? 'Ready to assist' : '3D Avatar Paused';
   })();
 
   const showReadyDot =
@@ -118,12 +122,67 @@ export function AvatarPanel({
           ref={containerRef}
           className={cn(
             'absolute inset-0 h-full w-full transition-opacity duration-500 [&_canvas]:block [&_canvas]:!h-full [&_canvas]:!w-full',
-            isConnected ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            isConnected && !isHumanActive ? 'opacity-100' : 'opacity-0 pointer-events-none'
           )}
         />
 
+        {/* Specialist Call Takeover Surface (replaces 3D AI stage during human call) */}
+        {isHumanActive && (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-b from-[#F5F4F0] to-[#EAE7E0] px-6 text-center">
+            <div className="relative mb-3.5 flex size-16 items-center justify-center">
+              <span
+                className={cn(
+                  'absolute inset-0 rounded-full opacity-30',
+                  humanMode === 'connected'
+                    ? 'animate-ping bg-emerald-400'
+                    : 'animate-ping bg-amber-400'
+                )}
+              />
+              <div className="relative flex size-14 items-center justify-center rounded-full border border-[#DFDCD4] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+                <Headset
+                  className={cn(
+                    'size-6 stroke-[1.7]',
+                    humanMode === 'connected' ? 'text-emerald-700' : 'text-amber-700'
+                  )}
+                />
+              </div>
+            </div>
+            <p className="m-0 text-[14px] font-semibold text-[#18181B]">
+              {humanMode === 'connected'
+                ? `Specialist ${humanAgentName || 'Agent'}`
+                : 'Connecting to Specialist…'}
+            </p>
+            <p className="m-0 mt-1 max-w-[220px] text-[12px] leading-relaxed text-[#78716C]">
+              {humanMode === 'connected'
+                ? 'Live human voice translation active. 3D AI avatar paused.'
+                : 'Waiting for an available specialist. 3D AI avatar paused.'}
+            </p>
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#D8D4CB] bg-white/95 px-3.5 py-1.5 text-[12px] font-medium text-[#18181B] shadow-[0_2px_8px_rgba(0,0,0,0.05)]">
+              <span
+                className={cn(
+                  'size-2 rounded-full',
+                  humanMode === 'connected'
+                    ? 'bg-emerald-500'
+                    : 'bg-amber-500 animate-pulse'
+                )}
+              />
+              <span>
+                {humanMode === 'connected' ? 'Live Human Voice' : 'Ringing…'}
+              </span>
+              {humanMode === 'connected' && (
+                <div className="h-1.5 w-10 overflow-hidden rounded-full bg-emerald-100">
+                  <div
+                    className="h-full bg-emerald-600 transition-all duration-75"
+                    style={{ width: `${Math.max(12, Math.round(humanMicLevel * 100))}%` }}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Minimalist Standby Surface (only when 3D WebGL is paused or loading) */}
-        {!isConnected && (
+        {!isConnected && !isHumanActive && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#F5F4F0] to-[#EAE7E0] px-6 text-center">
             <div className="mb-3 flex size-14 items-center justify-center rounded-full border border-[#DFDCD4] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.03)]">
               <Sparkles className="size-5 stroke-[1.6] text-[#18181B]" />
@@ -136,7 +195,7 @@ export function AvatarPanel({
             <p className="m-0 mt-1 max-w-[210px] text-[12px] leading-relaxed text-[#78716C]">
               {status === 'loading'
                 ? 'Initializing local WebGL Gaussian Splatting stage…'
-                : error || 'Voice & chat remain active. Enable 3D anytime.'}
+                : error || 'Text chat remains active. Enable 3D avatar for voice output.'}
             </p>
 
             {status === 'loading' ? (
@@ -175,7 +234,7 @@ export function AvatarPanel({
         )}
 
         {/* Top-Right: Always Keep Initial 3D Live Badge when Connected */}
-        {isConnected && (
+        {isConnected && !isHumanActive && (
           <div className="absolute top-3 right-3 z-20">
             <button
               type="button"
@@ -190,7 +249,7 @@ export function AvatarPanel({
         )}
 
         {/* Browser Audio Autoplay Unlock Prompt */}
-        {isConnected && needsAudioUnlock && !isMuted && (
+        {isConnected && !isHumanActive && needsAudioUnlock && !isMuted && (
           <button
             type="button"
             onClick={onUnlockAudio}
@@ -202,7 +261,7 @@ export function AvatarPanel({
         )}
 
         {/* Bottom High-Contrast Status Pill */}
-        {(isConnected || isSpeaking || isCallActive || isAwaitingResponse) && (
+        {!isHumanActive && (isConnected || isSpeaking || isCallActive || isAwaitingResponse) && (
           <div className="absolute inset-x-3.5 bottom-3.5 z-20 flex justify-center">
             <div className="flex max-w-full items-center gap-2.5 rounded-full border border-[#D8D4CB] bg-white/95 px-4 py-2 text-[#18181B] shadow-[0_4px_16px_rgba(0,0,0,0.09)] backdrop-blur-md">
               <div className="flex h-4 flex-none items-center gap-[2.5px]">

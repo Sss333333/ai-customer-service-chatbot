@@ -33,7 +33,6 @@ import {
 import { resizeImage } from './utils/image';
 import { API_BASE, uploadFile, generateCaseRef } from './utils/api';
 import { useHumanCall } from './hooks/useHumanCall';
-import { useAudioPlayer } from './hooks/useAudioPlayer';
 import { useLiveCall } from './hooks/useLiveCall';
 import { useLamAvatar } from './hooks/useLamAvatar';
 import { VoiceInputButton } from './components/VoiceInputButton';
@@ -278,13 +277,7 @@ export default function App() {
   const humanMode =
     humanStatus === 'ringing' || humanStatus === 'connected' ? humanStatus : 'ai';
 
-  const {
-    autoSpeak,
-    isPlaying,
-    setAutoSpeak,
-    toggleAutoSpeak,
-    stop: stopAudio,
-  } = useAudioPlayer({ sessionId: caseRef.current });
+  const [autoSpeak, setAutoSpeak] = useState(true);
 
   const [lamChatState, setLamChatState] = useState('Idle');
 
@@ -325,7 +318,6 @@ export default function App() {
 
   const handleToggleAutoSpeak = useCallback(() => {
     if (autoSpeak) {
-      stopAudio();
       avatar.interrupt();
       if (!avatar.isMuted) {
         avatar.toggleMute();
@@ -338,9 +330,9 @@ export default function App() {
       avatar.unlockAudio();
       setAutoSpeak(true);
     }
-  }, [autoSpeak, avatar, setAutoSpeak, stopAudio]);
+  }, [autoSpeak, avatar]);
 
-  const effectiveIsPlaying = avatar.isConnected ? avatar.isSpeaking : isPlaying;
+  const effectiveIsPlaying = avatar.isConnected && avatar.isSpeaking;
 
   const {
     isCallActive,
@@ -365,7 +357,6 @@ export default function App() {
         }))
         .filter((t) => t.text),
     onInterrupt: () => {
-      stopAudio();
       avatar.interrupt();
       if (status === 'streaming' || status === 'submitted') {
         stop();
@@ -397,7 +388,6 @@ export default function App() {
   const handleToggleCall = useCallback(async () => {
     if (isCallActive) {
       endCall();
-      stopAudio();
       avatar.interrupt();
     } else {
       if (humanMode !== 'ai') hangupHumanCall();
@@ -406,7 +396,7 @@ export default function App() {
       avatar.unlockAudio();
       await startCall();
     }
-  }, [avatar, endCall, hangupHumanCall, humanMode, isCallActive, setAutoSpeak, startCall, stopAudio]);
+  }, [avatar, endCall, hangupHumanCall, humanMode, isCallActive, startCall]);
 
   const currentToolCall = useMemo(() => {
     if (liveToolName) return liveToolName;
@@ -511,11 +501,22 @@ export default function App() {
     };
   }, []);
 
+  const resumeAvatarAfterHumanRef = useRef(false);
+
+  useEffect(() => {
+    if (humanMode === 'ai' && resumeAvatarAfterHumanRef.current) {
+      resumeAvatarAfterHumanRef.current = false;
+      avatar.connect();
+    }
+  }, [avatar, humanMode]);
+
   const handleToggleHumanChat = useCallback(() => {
     if (humanMode === 'ai') {
       if (isCallActive) endCall();
-      stopAudio();
+      resumeAvatarAfterHumanRef.current =
+        avatar.isConnected || avatar.status === 'loading';
       avatar.interrupt();
+      avatar.disconnect();
       const historySnapshot = messages
         .map((m) => {
           const text = (Array.isArray(m.parts) ? m.parts : [])
@@ -532,7 +533,7 @@ export default function App() {
     } else {
       hangupHumanCall();
     }
-  }, [avatar, endCall, hangupHumanCall, humanMode, isCallActive, messages, startHumanCall, stopAudio]);
+  }, [avatar, endCall, hangupHumanCall, humanMode, isCallActive, messages, startHumanCall]);
 
   const handleQuickPrompt = useCallback(
     (promptText) => {
@@ -642,6 +643,9 @@ export default function App() {
           currentToolLabel={currentToolCall ? TOOL_STATUS_LABELS[currentToolCall] : null}
           isCallActive={isCallActive}
           callState={callState}
+          humanMode={humanMode}
+          humanAgentName={humanAgentName}
+          humanMicLevel={humanMicLevel}
           collapsed={stageCollapsed}
           onToggleCollapse={() => setStageCollapsed((v) => !v)}
         />
