@@ -56,8 +56,7 @@ export function createAiSdkTools({ caseRef, conversationMessages }) {
     check_order_status: tool({
       description: checkOrder.schema.description,
       inputSchema: z.object({
-        order_number: z.string().describe("The customer order or sales order number (e.g. SO-10001, PO-9876)"),
-        account_id: z.string().optional().describe("Trade account ID or business name (optional)")
+        order_number: z.string().describe("The customer order or sales order number (e.g. SO-10001, PO-9876)")
       }),
       execute: async (args) => checkOrder.execute(args)
     }),

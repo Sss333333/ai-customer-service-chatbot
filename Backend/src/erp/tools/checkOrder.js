@@ -43,10 +43,6 @@ export const schema = {
       order_number: {
         type: "string",
         description: "The customer order or sales order number (e.g. SO-10001, PO-9876)"
-      },
-      account_id: {
-        type: "string",
-        description: "Trade account ID or business name (optional)"
       }
     },
     required: ["order_number"]
@@ -56,7 +52,7 @@ export const schema = {
 /**
  * Tool Implementation
  */
-export async function execute({ order_number, order_no, order, account_id }) {
+export async function execute({ order_number, order_no, order }) {
   const cleanOrder = String(order_number || order_no || order || "").trim().toUpperCase();
 
   if (!cleanOrder || !/^[A-Z0-9\-_]{1,30}$/.test(cleanOrder)) {
