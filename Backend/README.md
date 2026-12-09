@@ -22,10 +22,12 @@ Backend/
 │   ├── audio/                     # DashScope ASR/TTS, Gemini Live voice call & human translation WS
 │   ├── erp/                       # In-process ERP MCP client & order/product/warranty tools
 │   └── rag/                       # Supabase PostgreSQL + pgvector schema, embeddings & cosine-similarity recall
-├── test/                          # Backend tool integration tests (test_tools.js)
+├── test/                          # Backend tool integration tests (test_tools.js, test_product_sql.js)
 ├── template.yaml                  # AWS SAM stack template (HttpApi + Lambda + S3)
 └── samconfig.toml                 # AWS SAM deployment configuration
 ```
+
+> Note: The former `test/test_avatar_bridge.js` was removed (2026-12-09). It depended on the deleted `src/audio/avatarBridge.js` and the obsolete `/ws/avatar-feed` protocol, while the current `src/avatar/lamService.js` serves `/ws/lam-client/:sessionId` with a different message format (`ready` / `speech_chunk` / `speech_end` / `interrupt`). Changing the import path alone could not make it pass, so it needed a rewrite rather than a fix.
 
 ### Key Modules
 - **`src/ai/` — LLM & Multi-Step Tool Orchestration**: Built with Vercel AI SDK (`streamText` + `toUIMessageStream`) and OpenRouter, supporting reasoning streams and up to 5 sequential tool steps per turn. Streams text deltas through a sentence splitter side-channel (`sentenceSplitter.js`) for low-latency TTS and 3D avatar lip-sync.

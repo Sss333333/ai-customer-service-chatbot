@@ -22,10 +22,12 @@ Backend/
 │   ├── audio/                     # DashScope ASR/TTS、Gemini Live 实时语音通话与人工同传通道
 │   ├── erp/                       # 进程内 ERP MCP 客户端与订单/产品/保修业务工具
 │   └── rag/                       # Supabase PostgreSQL + pgvector 表结构、向量嵌入与余弦相似度召回
-├── test/                          # 后端工具集成测试 (test_tools.js)
+├── test/                          # 后端工具集成测试 (test_tools.js, test_product_sql.js)
 ├── template.yaml                  # AWS SAM 部署模板 (HttpApi + Lambda + S3)
 └── samconfig.toml                 # AWS SAM 部署配置
 ```
+
+> 注：原 `test/test_avatar_bridge.js` 已删除（2026-12-09）。它依赖已移除的 `src/audio/avatarBridge.js` 与废弃的 `/ws/avatar-feed` 协议，而当前 `src/avatar/lamService.js` 使用 `/ws/lam-client/:sessionId`，且消息格式为 `ready` / `speech_chunk` / `speech_end` / `interrupt`；仅修改 import 路径无法使其通过，属于重写而非修复，故删除。
 
 ### 核心模块说明
 - **`src/ai/`（大模型与多步工具编排）**：基于 Vercel AI SDK（`streamText` + `toUIMessageStream`）和 OpenRouter，支持思考流与单轮最多 5 步连续工具调用，并通过切句旁路（`sentenceSplitter.js`）实现低延迟 TTS 与 3D 数字人口型同步。
