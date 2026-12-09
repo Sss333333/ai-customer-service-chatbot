@@ -23,7 +23,6 @@ Frontend/
 │   │   └── VoiceInputButton.jsx   # 按住说话流式语音识别按钮与实时字幕浮层
 │   ├── hooks/
 │   │   ├── useLamAvatar.js        # 连接 /ws/lam-client/:sessionId，驱动 3DGS 渲染与 30fps 口型同步
-│   │   ├── useAudioPlayer.js      # 维护 /ws/tts 热备连接，3D 模式暂停时通过 MediaSource 降级播放
 │   │   ├── useLiveCall.js         # 基于 /ws/live-ai 的 Gemini Live 全双工实时语音通话（支持打断）
 │   │   ├── useRealtimeAsr.js      # 16kHz PCM 麦克风采集与 /ws/asr 流式语音转写
 │   │   └── useHumanCall.js        # 客户端与 /agent 坐席端的 1 对 1 /ws/human 实时同传与文字通道

@@ -23,7 +23,6 @@ Frontend/
 │   │   └── VoiceInputButton.jsx   # Hold-to-speak streaming ASR button & live caption popover
 │   ├── hooks/
 │   │   ├── useLamAvatar.js        # Connects /ws/lam-client/:sessionId, renders 3DGS & 30fps lip-sync
-│   │   ├── useAudioPlayer.js      # Hot-standby /ws/tts + MediaSource (MSE) audio fallback
 │   │   ├── useLiveCall.js         # Full-duplex Gemini Live voice call over /ws/live-ai with barge-in
 │   │   ├── useRealtimeAsr.js      # 16kHz PCM microphone capture & DashScope /ws/asr dictation
 │   │   └── useHumanCall.js        # 1-on-1 customer-to-specialist /ws/human translation & text channel
