@@ -36,7 +36,7 @@ Frontend/
 ### Key Modules
 - **`src/App.jsx` — Customer Support Portal (`/`)**: Main conversational workspace built with `@ai-sdk/react` (`useChat` + `DefaultChatTransport`), combining streaming Markdown responses, expandable RAG/ERP tool trace pills, direct S3 attachment uploads, hands-free `Voice Call`, and `Speak to Specialist` escalation.
 - **`src/pages/AgentConsole.jsx` — Specialist Workspace (`/agent`)**: 3-column live agent console featuring incoming call queue management, quick-reply templates, bidirectional real-time voice translation (`EN ⇄ zh-Hans`) with bilingual captions, **AI Handoff Summary**, and extracted **Case Context** (`SO-…`, `SKU-…`, `CASE…`).
-- **`src/components/AvatarPanel.jsx`**: Live 30fps WebGL 3D Gaussian Splatting stage (zoom, connect/disconnect toggle to audio-only fallback, speaking waveform) and persistent **Features & Tips** sidebar; automatically captures a portrait thumbnail on initial WebGL load.
+- **`src/components/AvatarPanel.jsx`**: Live 30fps WebGL 3D Gaussian Splatting stage (zoom, connect/disconnect toggle to audio-only playback via `/ws/lam-client` PCM, speaking waveform) and persistent **Features & Tips** sidebar; automatically captures a portrait thumbnail on initial WebGL load.
 
 ---
 

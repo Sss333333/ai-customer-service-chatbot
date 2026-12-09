@@ -15,7 +15,7 @@ function getLiveAiWebSocketUrl(sessionId) {
 /**
  * Gemini 3 Flash Live 端到端实时语音通话旁路 Hook（直连后端 /ws/live-ai）
  *
- * - 仅在点击「实时通话」时启用，不影响基础文字 /chat、按住说话 /ws/asr、DashScope TTS /ws/tts。
+ * - 仅在点击「实时通话」时启用，不影响基础文字 /chat、按住说话 /ws/asr 及进程内 LAM TTS 旁路。
  * - 上行：16kHz 16-bit 单声道 PCM（开启 AEC 回声消除 + 降噪 + AGC）持续推给 Gemini Live。
  * - 下行：仅接收 JSON 字幕与控制信令；AI 24kHz PCM 音频由后端进程内直推 LAM 数字人（/ws/lam-client）音画同步播报，不再提供纯音频兜底。
  * - 状态流转：off -> connecting -> listening <-> speaking -> off

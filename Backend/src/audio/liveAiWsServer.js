@@ -16,7 +16,7 @@ function sendJson(ws, payload) {
 
 /**
  * 挂载 Gemini 3 Flash Live 端到端实时语音对话旁路 WebSocket（/ws/live-ai 或 /api/ws/live-ai）
- * - 仅在前端点击「实时通话」时触发，保留基础文字 /chat、按住说话 /ws/asr、DashScope TTS /ws/tts 逻辑。
+ * - 仅在前端点击「实时通话」时触发，保留基础文字 /chat、按住说话 /ws/asr 及进程内 LAM TTS 旁路逻辑。
  * - 下行 24kHz PCM 音频：
  *     仅通过进程内直推 lamService（0.4s 切片，免 ffmpeg，音画同步）；
  *     若 LAM 3D 数字人不可用，不再回退纯音频，只发送一次显式 error 并跳过本通话余下音频分片。

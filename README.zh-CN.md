@@ -50,7 +50,7 @@
 ### 4. 全双工语音与多模态凭证流水线
 - **免按键实时语音通话（`Voice Call`）**：基于 Gemini Live 的低延迟端到端语音对话，自动继承前序文字上下文，通话中可实时调用 ERP/RAG 工具、支持随时开口打断并联动 3D 数字人口型。
 - **按住说话实时转写**：基于阿里云百炼 DashScope Qwen 的 16kHz PCM 流式语音转文字，配合实时悬浮字幕条。
-- **流式语音播报与无感降级**：流式切句合成语音；连接 3D 数字人时由数字人播报，暂停 3D 模式时自动降级为浏览器流式音频播放。
+- **流式语音播报**：进程内流式切句合成语音驱动 3D 数字人播报；暂停 3D 模式时不再提供浏览器流式音频兜底。
 - **多模态凭证直传**：支持照片前端压缩预览（直接送入多模态视觉理解）、故障视频与 PDF 购买发票通过预签名 S3 链接直传。
 
 ### 5. 跨语言人工客服转接 (`/agent`)
@@ -71,7 +71,7 @@ flowchart LR
   subgraph BE["Backend (Node.js ESM · HTTP + WebSocket)"]
     ChatAPI["POST /chat\nVercel AI SDK + OpenRouter"]
     LAM["In-Process LAM Engine\nonnxruntime-node (audio2exp)"]
-    VoiceWS["WebSocket Hub\n/ws/live-ai · /ws/asr · /ws/tts · /ws/human"]
+    VoiceWS["WebSocket Hub\n/ws/live-ai · /ws/asr · /ws/human"]
     Tools["ERP & RAG Tool Layer\nERP MCP + Drizzle ORM"]
   end
 

@@ -34,7 +34,7 @@ Backend/
 - **`src/avatar/` — In-Process LAM ONNX 3D Avatar Engine**: Runs `assets/lam/lam_audio2exp.onnx` locally via `onnxruntime-node` with bundled `ffmpeg` audio decoding, streaming 30fps 52-channel ARKit blendshape weights and 24kHz PCM audio over `/ws/lam-client/:sessionId`.
 - **`src/rag/` — Supabase PostgreSQL + `pgvector` Knowledge Base**: Manages `resources` and `embeddings` tables via Drizzle ORM and performs multi-query semantic cosine-similarity recall across warranty SOPs.
 - **`src/erp/` — ERP Integration Layer (`ERP MCP`)**: Token-authenticated in-process ERP client supporting read/write role separation across `check_order_status`, `get_product_info`, `start_warranty_claim`, and `check_case_status`.
-- **`src/audio/` — Real-Time Audio & Voice Translation Channels**: Houses DashScope streaming ASR (`/ws/asr`), DashScope streaming TTS fallback (`/ws/tts`), Gemini Live full-duplex voice calls (`/ws/live-ai`), and 1-on-1 bidirectional live voice translation (`/ws/human`).
+- **`src/audio/` — Real-Time Audio & Voice Translation Channels**: Houses DashScope streaming ASR (`/ws/asr`), an in-process TTS side channel for LAM, Gemini Live full-duplex voice calls (`/ws/live-ai`), and 1-on-1 bidirectional live voice translation (`/ws/human`).
 
 ---
 
@@ -44,7 +44,7 @@ Backend/
 | :--- | :--- | :--- |
 | `ai` / `@openrouter/ai-sdk-provider` | Runtime | Vercel AI SDK (`streamText`, `toUIMessageStream`) + OpenRouter provider for streaming chat and multi-step tool orchestration |
 | `onnxruntime-node` | Runtime | In-process ONNX Runtime executing `lam_audio2exp.onnx` locally in Node.js (zero Python) to output 52-channel ARKit blendshapes |
-| `ws` | Runtime | WebSocket server for `/ws/lam-client`, `/ws/live-ai`, `/ws/asr`, `/ws/tts`, `/ws/human`, and upstream DashScope / Gemini Live clients |
+| `ws` | Runtime | WebSocket server for `/ws/lam-client`, `/ws/live-ai`, `/ws/asr`, `/ws/human`, and upstream DashScope / Gemini Live clients |
 | `drizzle-orm` / `postgres` | Runtime | PostgreSQL driver and ORM for Supabase `pgvector` RAG tables (`resources`, `embeddings`) and cosine-similarity recall |
 | `zod` | Runtime | Runtime schema definitions and argument validation for RAG & ERP tools |
 | `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | Runtime | Generates pre-signed S3 PUT URLs for direct client uploads of photos, fault videos, and PDF invoices |
@@ -67,7 +67,6 @@ Backend/
 | `WS` | `/ws/lam-client/:sessionId` | Streams synchronized 30fps ARKit blendshape frames and 24kHz PCM audio |
 | `WS` | `/ws/live-ai` | Full-duplex Gemini Live voice conversation channel |
 | `WS` | `/ws/asr` | DashScope 16kHz PCM streaming speech-to-text channel |
-| `WS` | `/ws/tts` | DashScope streaming TTS fallback channel when 3D avatar is paused |
 | `WS` | `/ws/human` | 1-on-1 customer-to-specialist live voice translation and text channel |
 
 ---
@@ -135,7 +134,7 @@ Available scripts:
 ## Deployment
 
 ### 1. Stateful Node.js Server (Recommended for Full Features)
-Persistent WebSocket voice channels (`/ws/live-ai`, `/ws/asr`, `/ws/tts`, `/ws/human`) and in-process ONNX 3D avatar streaming (`/ws/lam-client`) require a long-running Node.js server (container, VM, or WebSocket-capable PaaS):
+Persistent WebSocket voice channels (`/ws/live-ai`, `/ws/asr`, `/ws/human`) and in-process ONNX 3D avatar streaming (`/ws/lam-client`) require a long-running Node.js server (container, VM, or WebSocket-capable PaaS):
 
 ```bash
 cd Backend

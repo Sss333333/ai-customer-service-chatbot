@@ -50,7 +50,7 @@ Powered by an in-process **ERP MCP tool layer** with role-separated read/write c
 ### 4. Full-Duplex Voice & Multimodal Evidence Pipeline
 - **Hands-Free Live Voice Call (`Voice Call`)**: End-to-end low-latency voice conversation powered by Gemini Live, inheriting prior chat context, executing ERP/RAG tools mid-call, supporting natural mid-sentence barge-in, and driving the 3D avatar.
 - **Hold-to-Speak Dictation**: Real-time 16kHz PCM streaming speech-to-text powered by DashScope Qwen with a live floating caption popover.
-- **Streaming Voice Playback & Graceful Fallback**: Sentence-chunked TTS synthesis drives the 3D avatar when connected, and automatically falls back to browser streaming audio when 3D mode is paused.
+- **Streaming Voice Playback**: In-process sentence-chunked TTS drives the 3D avatar when connected; no separate browser streaming audio fallback is provided when 3D mode is paused.
 - **Direct Evidence Upload**: Supports client-side resized photo previews (passed directly to multimodal vision), fault videos, and PDF purchase invoices uploaded via pre-signed S3 links.
 
 ### 5. Cross-Language Human Specialist Handoff (`/agent`)
@@ -71,7 +71,7 @@ flowchart LR
   subgraph BE["Backend (Node.js ESM · HTTP + WebSocket)"]
     ChatAPI["POST /chat\nVercel AI SDK + OpenRouter"]
     LAM["In-Process LAM Engine\nonnxruntime-node (audio2exp)"]
-    VoiceWS["WebSocket Hub\n/ws/live-ai · /ws/asr · /ws/tts · /ws/human"]
+    VoiceWS["WebSocket Hub\n/ws/live-ai · /ws/asr · /ws/human"]
     Tools["ERP & RAG Tool Layer\nERP MCP + Drizzle ORM"]
   end
 

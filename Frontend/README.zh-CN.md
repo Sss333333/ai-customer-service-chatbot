@@ -36,7 +36,7 @@ Frontend/
 ### 核心模块说明
 - **`src/App.jsx`（客户端客服主页 `/`）**：基于 `@ai-sdk/react`（`useChat` + `DefaultChatTransport`）构建流式对话界面，集成推理过程、可展开 RAG/ERP 查询追踪胶囊、S3 附件直传、免按键 `Voice Call` 及 `Speak to Specialist` 人工转接。
 - **`src/pages/AgentConsole.jsx`（人工坐席工作台 `/agent`）**：三栏式坐席界面，包含来电队列管理、一键快捷话术、**英文客户 ⇄ 中文坐席**双向实时语音同传与双语字幕、**AI Handoff Summary** 及自动提取的 **Case Context**（`SO-…`、`SKU-…`、`CASE…`）。
-- **`src/components/AvatarPanel.jsx`**：30fps WebGL 3D 高斯泼溅数字人舞台（支持滚轮缩放、连接/暂停切换至纯语音降级、实时声波反馈）与常驻 **Features & Tips** 指引栏；首帧加载完成后自动截取正脸缩略图作为聊天头像。
+- **`src/components/AvatarPanel.jsx`**：30fps WebGL 3D 高斯泼溅数字人舞台（支持滚轮缩放、连接/暂停切换至纯语音，由 `/ws/lam-client` 的 PCM 播放，实时声波反馈）与常驻 **Features & Tips** 指引栏；首帧加载完成后自动截取正脸缩略图作为聊天头像。
 
 ---
 

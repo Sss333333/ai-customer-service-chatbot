@@ -225,29 +225,3 @@ export function createDashScopeTtsStream({
     },
   };
 }
-
-/**
- * Single-utterance streaming helper for /ws/tts MP3 fallback mode.
- */
-export async function streamDashScopeTTS(text, { format = "mp3", sampleRate = 24000, voice, model } = {}, onChunk) {
-  if (!text) return;
-  let aborted = false;
-  const stream = createDashScopeTtsStream({
-    format,
-    sampleRate,
-    voice,
-    model,
-    onAudioChunk: (chunk) => {
-      if (aborted) return;
-      try {
-        onChunk?.(chunk);
-      } catch (err) {
-        aborted = true;
-        stream.abort();
-        throw err;
-      }
-    },
-  });
-  stream.sendText(text);
-  await stream.finish();
-}

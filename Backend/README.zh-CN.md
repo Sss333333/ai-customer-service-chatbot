@@ -34,7 +34,7 @@ Backend/
 - **`src/avatar/`（进程内 LAM ONNX 3D 数字人引擎）**：通过 `onnxruntime-node` 直接在 Node.js 进程内运行 `assets/lam/lam_audio2exp.onnx`，结合内置 `ffmpeg` 音频解码，经 `/ws/lam-client/:sessionId` 实时推送 30fps、52 维 ARKit 表情帧与 24kHz PCM 音频。
 - **`src/rag/`（Supabase PostgreSQL + `pgvector` 知识库）**：使用 Drizzle ORM 管理 `resources` 与 `embeddings` 表，执行多路并行余弦相似度向量召回。
 - **`src/erp/`（ERP MCP 业务工具层）**：支持读写分离令牌鉴权的进程内 ERP 客户端，提供 `check_order_status`、`get_product_info`、`start_warranty_claim`、`check_case_status` 四个业务工具。
-- **`src/audio/`（实时音频与语音同传通道）**：整合 DashScope 流式 ASR（`/ws/asr`）、DashScope 流式 TTS 降级通道（`/ws/tts`）、Gemini Live 免按键全双工通话（`/ws/live-ai`）以及客户与 `/agent` 坐席间的双向实时同传通道（`/ws/human`）。
+- **`src/audio/`（实时音频与语音同传通道）**：整合 DashScope 流式 ASR（`/ws/asr`）、进程内 LAM TTS 旁路（in-process TTS side channel for LAM）、Gemini Live 免按键全双工通话（`/ws/live-ai`）以及客户与 `/agent` 坐席间的双向实时同传通道（`/ws/human`）。
 
 ---
 
@@ -44,7 +44,7 @@ Backend/
 | :--- | :--- | :--- |
 | `ai` / `@openrouter/ai-sdk-provider` | 运行时 | Vercel AI SDK（`streamText`、`toUIMessageStream`）与 OpenRouter 适配器，编排流式对话、思考流与多步工具调用 |
 | `onnxruntime-node` | 运行时 | Node.js 进程内 ONNX 推理引擎，零 Python 本地运行 `lam_audio2exp.onnx` 生成 52 维 ARKit 表情帧 |
-| `ws` | 运行时 | 统一管理 `/ws/lam-client`、`/ws/live-ai`、`/ws/asr`、`/ws/tts`、`/ws/human` 服务端及上游 DashScope / Gemini Live 客户端连接 |
+| `ws` | 运行时 | 统一管理 `/ws/lam-client`、`/ws/live-ai`、`/ws/asr`、`/ws/human` 服务端及上游 DashScope / Gemini Live 客户端连接 |
 | `drizzle-orm` / `postgres` | 运行时 | 连接 Supabase PostgreSQL + `pgvector`，定义知识库表结构并执行余弦相似度向量召回 |
 | `zod` | 运行时 | 定义并校验 RAG 与 ERP 工具（订单、库存、保修工单）的入参 Schema |
 | `@aws-sdk/client-s3` / `@aws-sdk/s3-request-presigner` | 运行时 | 生成预签名 S3 PUT URL，供前端直传照片、视频与 PDF 发票凭证 |
@@ -67,7 +67,6 @@ Backend/
 | `WS` | `/ws/lam-client/:sessionId` | 推送 30fps ARKit 表情帧与 24kHz PCM 同步语音流 |
 | `WS` | `/ws/live-ai` | Gemini Live 免按键全双工实时语音对话通道 |
 | `WS` | `/ws/asr` | DashScope 16kHz PCM 流式语音转文字通道 |
-| `WS` | `/ws/tts` | 3D 数字人暂停时的 DashScope 流式语音播报兜底通道 |
 | `WS` | `/ws/human` | 客户端与 `/agent` 坐席端 1 对 1 跨语言实时语音同传与文字通道 |
 
 ---
@@ -135,7 +134,7 @@ npm run dev
 ## 部署方式
 
 ### 1. 常驻 Node.js 服务（完整功能推荐）
-实时语音 WebSocket 通道（`/ws/live-ai`、`/ws/asr`、`/ws/tts`、`/ws/human`）与进程内 ONNX 3D 数字人推流（`/ws/lam-client`）需要长连接进程，推荐在容器、ECS/EC2 或支持 WebSocket 的托管平台上直接运行：
+实时语音 WebSocket 通道（`/ws/live-ai`、`/ws/asr`、`/ws/human`）与进程内 ONNX 3D 数字人推流（`/ws/lam-client`）需要长连接进程，推荐在容器、ECS/EC2 或支持 WebSocket 的托管平台上直接运行：
 
 ```bash
 cd Backend
