@@ -261,32 +261,6 @@ export async function createNetSuiteCase({
 }
 
 /**
- * Upper-layer wrapper around `netsuite_get_record` from `netsuite-mcp`.
- */
-export async function getNetSuiteRecord(recordType, id, options = {}) {
-  return callNetSuiteMcpTool("netsuite_get_record", {
-    recordType,
-    id: String(id),
-    subPath: options.subPath,
-    expandSubResources: options.expandSubResources,
-    tokenRole: options.tokenRole || "read"
-  });
-}
-
-/**
- * Upper-layer wrapper around `netsuite_update_record` from `netsuite-mcp`.
- */
-export async function updateNetSuiteRecord(recordType, id, body, { dryRun = false, tokenRole = "write" } = {}) {
-  return callNetSuiteMcpTool("netsuite_update_record", {
-    recordType,
-    id: String(id),
-    body,
-    dryRun,
-    tokenRole
-  });
-}
-
-/**
  * Upper-layer wrapper around `netsuite_probe` from `netsuite-mcp`.
  */
 export async function probeNetSuite({ tokenRole = "write", recordType = "customer" } = {}) {

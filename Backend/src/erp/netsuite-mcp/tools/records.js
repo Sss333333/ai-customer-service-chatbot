@@ -43,6 +43,7 @@ export function register(server) {
           )
           .optional(),
         expandSubResources: z.boolean().optional(),
+        // Read-only GET callers must pass tokenRole: "read" explicitly; the schema default is "write".
         tokenRole: tokenRoleSchema.default("write"),
       },
     },
