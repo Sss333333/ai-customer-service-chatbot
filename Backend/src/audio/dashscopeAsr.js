@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { WebSocket } from "ws";
-import { HttpsProxyAgent } from "https-proxy-agent";
+import { getWsProxyAgent } from "./proxy.js";
 
 const DASHSCOPE_WS_ENDPOINT = "wss://dashscope.aliyuncs.com/api-ws/v1/inference";
 export const DEFAULT_DASHSCOPE_ASR_MODEL = "qwen-audio-3.1-asr-flash-streaming";
@@ -20,11 +20,9 @@ export class DashScopeAsrClient {
       }
     };
 
-    const proxyUrl = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
-    if (proxyUrl) {
-      try {
-        wsOptions.agent = new HttpsProxyAgent(proxyUrl);
-      } catch {}
+    const agent = getWsProxyAgent();
+    if (agent) {
+      wsOptions.agent = agent;
     }
 
     return wsOptions;
