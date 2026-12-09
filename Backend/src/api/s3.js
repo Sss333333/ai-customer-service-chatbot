@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { randomUUID } from "crypto";
 
@@ -24,6 +24,8 @@ export async function getUploadPresignedUrl(caseRef, filename, contentType) {
     ? `uploads/${caseRef}/${Date.now()}_${uuid.slice(0, 8)}_${safeFilename}`
     : `uploads/${uuid}.${ext}`;
 
+  // NOTE: this URL points to the private bucket; it is only for internal records and the NetSuite evidence_link.
+  // Opening it directly in the browser returns 403; viewing evidence needs a presigned GET route with caseRef ownership check.
   const fileUrl = `https://${BUCKET}.s3.${REGION}.amazonaws.com/${key}`;
 
   const command = new PutObjectCommand({
@@ -40,30 +42,6 @@ export async function getUploadPresignedUrl(caseRef, filename, contentType) {
     key,
     s3Key: key,
     fileUrl
-  };
-}
-
-/**
- * Generate a pre-signed S3 URL for secure file download/viewing
- * @param {string} key - S3 object key
- * @param {number} [expiresIn=3600] - Expiration in seconds
- * @returns {Promise<{ downloadUrl: string, key: string }>}
- */
-export async function getDownloadPresignedUrl(key, expiresIn = 3600) {
-  if (!key) {
-    throw new Error("key 为必填项");
-  }
-
-  const command = new GetObjectCommand({
-    Bucket: BUCKET,
-    Key: key
-  });
-
-  const downloadUrl = await getSignedUrl(s3Client, command, { expiresIn });
-
-  return {
-    downloadUrl,
-    key
   };
 }
 
