@@ -1,5 +1,6 @@
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocket } from "ws";
 import { DashScopeAsrClient } from "./dashscopeAsr.js";
+import { attachWebSocketServer } from "./wsServer.js";
 
 /**
  * 挂载实时语音识别 WebSocket 桥接服务（/ws/asr 或 /api/ws/asr）
@@ -7,27 +8,10 @@ import { DashScopeAsrClient } from "./dashscopeAsr.js";
  * @param {import("http").Server} server
  */
 export function attachAsrWebSocketServer(server) {
-  const wss = new WebSocketServer({ noServer: true });
-
-  server.on("upgrade", (req, socket, head) => {
-    let pathname = "/";
-    try {
-      pathname = new URL(req.url, `http://${req.headers.host || "localhost"}`).pathname;
-    } catch {
-      socket.destroy();
-      return;
-    }
-
-    if (pathname !== "/ws/asr" && pathname !== "/api/ws/asr") {
-      return;
-    }
-
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wss.emit("connection", ws, req);
-    });
-  });
-
-  wss.on("connection", (clientWs) => {
+  return attachWebSocketServer(
+    server,
+    ["/ws/asr", "/api/ws/asr"],
+    (clientWs) => {
     let session = null;
 
     const sendJson = (payload) => {
@@ -96,6 +80,4 @@ export function attachAsrWebSocketServer(server) {
       session = null;
     });
   });
-
-  return wss;
 }

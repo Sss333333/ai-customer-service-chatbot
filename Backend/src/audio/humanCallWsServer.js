@@ -1,5 +1,6 @@
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocket } from "ws";
 import { createGeminiLiveTranslateSession } from "./geminiLiveTranslate.js";
+import { attachWebSocketServer } from "./wsServer.js";
 
 const SESSION_MAX_AGE_MS = 90_000;
 const ROTATION_IDLE_MS = 1_200;
@@ -34,7 +35,6 @@ function sendBinary(ws, buf) {
  * @param {import("http").Server} server
  */
 export function attachHumanCallWebSocketServer(server) {
-  const wss = new WebSocketServer({ noServer: true });
 
   const room = {
     status: "idle", // "idle" | "ringing" | "connected"
@@ -196,24 +196,10 @@ export function attachHumanCallWebSocketServer(server) {
     }
   }
 
-  server.on("upgrade", (req, socket, head) => {
-    let url;
-    try {
-      url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    } catch {
-      return;
-    }
-
-    if (url.pathname !== "/ws/human" && url.pathname !== "/api/ws/human") {
-      return;
-    }
-
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wss.emit("connection", ws, url);
-    });
-  });
-
-  wss.on("connection", (ws, url) => {
+  return attachWebSocketServer(
+    server,
+    ["/ws/human", "/api/ws/human"],
+    (ws, req, url) => {
     const role = url.searchParams.get("role") === "agent" ? "agent" : "customer";
 
     if (role === "agent") {
@@ -386,6 +372,4 @@ export function attachHumanCallWebSocketServer(server) {
       }
     });
   });
-
-  return wss;
 }

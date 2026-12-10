@@ -1,5 +1,6 @@
-import { WebSocketServer, WebSocket } from "ws";
+import { WebSocket } from "ws";
 import { createGeminiLiveChatSession } from "./geminiLiveChat.js";
+import { attachWebSocketServer } from "./wsServer.js";
 import {
   hasLamClient,
   sendAvatarAudioBuffer,
@@ -22,28 +23,12 @@ function sendJson(ws, payload) {
  *     若 LAM 3D 数字人不可用，不再回退纯音频，只发送一次显式 error 并跳过本通话余下音频分片。
  */
 export function attachLiveAiWebSocketServer(server) {
-  const wss = new WebSocketServer({ noServer: true });
-
-  server.on("upgrade", (req, socket, head) => {
-    let url;
-    try {
-      url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    } catch {
-      return;
-    }
-
-    if (url.pathname !== "/ws/live-ai" && url.pathname !== "/api/ws/live-ai") {
-      return;
-    }
-
-    const sessionId = url.searchParams.get("sessionId") || `LIVE-${Date.now().toString(36)}`;
-    wss.handleUpgrade(req, socket, head, (ws) => {
-      wss.emit("connection", ws, sessionId);
-    });
-  });
-
-  wss.on("connection", (clientWs, sessionId) => {
-    console.log(`[live-ai] Browser connected: sessionId=${sessionId}`);
+  return attachWebSocketServer(
+    server,
+    ["/ws/live-ai", "/api/ws/live-ai"],
+    (clientWs, req, url) => {
+      const sessionId = url.searchParams.get("sessionId") || `LIVE-${Date.now().toString(36)}`;
+      console.log(`[live-ai] Browser connected: sessionId=${sessionId}`);
 
     let geminiSession = null;
     let closed = false;
