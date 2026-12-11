@@ -62,9 +62,9 @@ export async function createGeminiLiveTranslateSession({
   onAudio,
   onError,
 }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("未配置 GEMINI_API_KEY，请在 Backend/.env 中添加后再使用跨语言语音翻译");
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
+  if (!apiKey || apiKey.startsWith("your-")) {
+    throw new Error("未配置或仍为占位值 GEMINI_API_KEY，请在 Backend/.env 中配置真实值后再使用跨语言语音翻译");
   }
 
   const url = getGeminiWsUrl(apiKey);
