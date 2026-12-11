@@ -61,9 +61,9 @@ export async function streamChatWithOpenRouter(
   caseRef,
   { autoSpeak = false, avatarEnabled = false } = {}
 ) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) {
-    throw new Error("OPENROUTER_API_KEY is not configured in environment variables.");
+  const apiKey = (process.env.OPENROUTER_API_KEY || "").trim();
+  if (!apiKey || apiKey.startsWith("your-")) {
+    throw new Error("OPENROUTER_API_KEY 未配置或仍为占位值");
   }
 
   const baseURL = process.env.OPENROUTER_BASE_URL || OPENROUTER_BASE_URL;
