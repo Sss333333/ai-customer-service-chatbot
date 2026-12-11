@@ -1,25 +1,25 @@
 /**
  * Decode incoming 16-bit signed little-endian mono PCM bytes into Float32Array waveform.
  */
-  export async function decodeAudioToFloat32Mono(payload, audioFormat = "pcm24k") {
-    if (!payload || payload.length === 0) {
-      return new Float32Array(0);
-    }
+export function decodeAudioToFloat32Mono(payload, audioFormat = "pcm24k") {
+  if (!payload || payload.length === 0) {
+    return new Float32Array(0);
+  }
 
-      const fmt = (audioFormat || "pcm24k").toLowerCase().trim();
-      if (fmt !== "pcm" && fmt !== "pcm24k" && fmt !== "pcm16" && fmt !== "s16le") {
-        throw new Error(`Unsupported audio format "${audioFormat}": only 16-bit PCM (pcm24k) is supported`);
-      }
+  const fmt = (audioFormat || "pcm24k").toLowerCase().trim();
+  if (fmt !== "pcm" && fmt !== "pcm24k" && fmt !== "pcm16" && fmt !== "s16le") {
+    throw new Error(`Unsupported audio format "${audioFormat}": only 16-bit PCM (pcm24k) is supported`);
+  }
 
-      const usable = payload.length - (payload.length % 2);
-      if (usable <= 0) return new Float32Array(0);
-      const numSamples = usable / 2;
-      const out = new Float32Array(numSamples);
-      for (let i = 0; i < numSamples; i++) {
-        out[i] = payload.readInt16LE(i * 2) / 32768.0;
-      }
-      return out;
-    }
+  const usable = payload.length - (payload.length % 2);
+  if (usable <= 0) return new Float32Array(0);
+  const numSamples = usable / 2;
+  const out = new Float32Array(numSamples);
+  for (let i = 0; i < numSamples; i++) {
+    out[i] = payload.readInt16LE(i * 2) / 32768.0;
+  }
+  return out;
+}
 
     /**
      * Linear resampling from origSr to targetSr (e.g., 24000 -> 16000).
