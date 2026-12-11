@@ -8,7 +8,7 @@ import { register as registerRecords } from "./netsuite-mcp/tools/records.js";
 export { netsuiteRequest };
 
 /**
- * In-memory MCP Tool Registry that mounts all tools from `src/netsuite-mcp/tools/*`
+ * In-memory MCP Tool Registry that mounts all tools from `src/erp/netsuite-mcp/tools/*`
  * so the upper business layer can invoke `netsuite-mcp` tools directly in-process
  * with full Zod schema validation and default injection.
  */

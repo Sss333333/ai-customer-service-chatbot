@@ -1,16 +1,10 @@
 import { z } from "zod";
 
 import { netsuiteRequest } from "../netsuite-client.js";
+import { toolResult } from "../toolResult.js";
 
 const tokenRoleSchema = z.enum(["read", "write"]);
 const recordTypeSchema = z.string().min(1).regex(/^[A-Za-z0-9_-]+$/, "recordType contains invalid characters");
-
-function toolResult(result) {
-  return {
-    content: [{ type: "text", text: JSON.stringify(result) }],
-    isError: !result.ok,
-  };
-}
 
 function recordPath(recordType, id) {
   const base = `/record/v1/${encodeURIComponent(recordType)}`;

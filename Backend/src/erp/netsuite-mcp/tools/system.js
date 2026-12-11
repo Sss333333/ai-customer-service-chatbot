@@ -1,13 +1,7 @@
 import { z } from "zod";
 
 import { netsuiteRequest } from "../netsuite-client.js";
-
-function toolResult(result) {
-  return {
-    content: [{ type: "text", text: JSON.stringify(result) }],
-    isError: !result.ok,
-  };
-}
+import { toolResult } from "../toolResult.js";
 
 export function register(server) {
   server.registerTool(
