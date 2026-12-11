@@ -298,7 +298,7 @@ function handleLamClient(ws, sessionId) {
     clientWs: ws,
     turnId: 0,
     activeSpeechId: null,
-    audioFormat: "mp3",
+    audioFormat: "pcm24k",
     sliceSamples: SAMPLE_RATE,
     inferContext: null,
     pendingAudio: new Float32Array(0),
@@ -381,7 +381,7 @@ export function hasLamClient(sessionId) {
 export async function sendAvatarSpeechStart(
   sessionId,
   speechId,
-  format = "mp3",
+  format = "pcm24k",
   { sliceMs = 1000 } = {}
 ) {
   if (!hasLamClient(sessionId)) return false;
@@ -393,7 +393,7 @@ export async function sendAvatarSpeechStart(
 
   session.turnId += 1;
   session.activeSpeechId = speechId || `${sessionId}:${session.turnId}`;
-  session.audioFormat = format || "mp3";
+  session.audioFormat = format || "pcm24k";
   session.sliceSamples = Math.max(
     Math.round(SAMPLE_RATE * 0.2),
     Math.round((SAMPLE_RATE * sliceMs) / 1000)
@@ -413,12 +413,12 @@ export async function sendAvatarAudioBuffer(sessionId, audioBuffer) {
 
   const expectedTurn = session.turnId;
   const rawBuf = Buffer.isBuffer(audioBuffer) ? audioBuffer : Buffer.from(audioBuffer);
-  const format = session.audioFormat || "mp3";
+  const format = session.audioFormat || "pcm24k";
 
   const task = session.workChain.then(async () => {
     if (session.turnId !== expectedTurn || !hasLamClient(sessionId)) return false;
     try {
-      const audio1d = await decodeAudioToFloat32Mono(rawBuf, format, SAMPLE_RATE);
+      const audio1d = await decodeAudioToFloat32Mono(rawBuf, format);
       return await processAndEmit(session, audio1d, false, expectedTurn);
     } catch (err) {
       console.error(`[LAM] Failed to process in-process audio (${sessionId}):`, err);

@@ -7,7 +7,7 @@ export const DEFAULT_DASHSCOPE_ASR_MODEL = "qwen-audio-3.1-asr-flash-streaming";
 
 export class DashScopeAsrClient {
   constructor(apiKey, model) {
-    this.apiKey = apiKey || process.env.DASHSCOPE_API_KEY || "";
+    this.apiKey = (apiKey || "").trim() || (process.env.DASHSCOPE_API_KEY || "").trim();
     this.model = model || process.env.DASHSCOPE_ASR_MODEL || DEFAULT_DASHSCOPE_ASR_MODEL;
     this.endpoint = DASHSCOPE_WS_ENDPOINT;
     this.sampleRate = 16000;
@@ -38,8 +38,8 @@ export class DashScopeAsrClient {
    * }} handlers
    */
   createRealtimeSession(handlers = {}) {
-    if (!this.apiKey) {
-      throw new Error("DASHSCOPE_API_KEY is not configured in environment");
+    if (!this.apiKey || this.apiKey.startsWith("your-")) {
+      throw new Error("语音识别不可用：DASHSCOPE_API_KEY 未配置或仍为占位值");
     }
 
     const { onStarted, onTranscript, onFinished, onError } = handlers;
