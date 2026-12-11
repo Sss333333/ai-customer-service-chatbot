@@ -70,6 +70,14 @@ export async function streamChatWithOpenRouter(
   const modelId = process.env.OPENROUTER_MODEL || "nvidia/nemotron-3-ultra-550b-a55b:free";
   const deadlineMs = Number(process.env.CHAT_DEADLINE_MS) || CHAT_DEADLINE_MS;
 
+  const reasoningSetting = (process.env.OPENROUTER_ENABLE_REASONING || "").trim().toLowerCase();
+  const extraBody =
+    reasoningSetting === "true"
+      ? { include_reasoning: true }
+      : reasoningSetting === "false"
+        ? { reasoning: { enabled: false } }
+        : undefined;
+
   const openrouter = createOpenRouter({
     baseURL,
     apiKey,
@@ -77,10 +85,7 @@ export async function streamChatWithOpenRouter(
       "HTTP-Referer": process.env.PUBLIC_FRONTEND_URL || "https://example.com",
       "X-OpenRouter-Title": "Nova AI Customer Service"
     },
-    extraBody:
-      process.env.OPENROUTER_ENABLE_REASONING === "true"
-        ? { include_reasoning: true }
-        : { reasoning: { enabled: false } }
+    ...(extraBody ? { extraBody } : {})
   });
 
   const modelMessages = await toAiSdkModelMessages(messages);
@@ -99,7 +104,9 @@ export async function streamChatWithOpenRouter(
       conversationMessages: messages
     }),
     onError({ error }) {
-      console.warn("[OpenRouter] streamText error:", error?.message || error);
+      const status = error?.statusCode ? ` (HTTP ${error.statusCode})` : "";
+      const body = error?.responseBody ? ` | body: ${String(error.responseBody).slice(0, 500)}` : "";
+      console.warn(`[OpenRouter] streamText error${status}:`, (error?.message || error) + body);
     }
   });
 
